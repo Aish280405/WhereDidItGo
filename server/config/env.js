@@ -12,6 +12,8 @@ const schema = z.object({
   CLOUDINARY_API_SECRET: z.string().optional(),
 })
 
+let cached
+
 /** Parse and validate environment variables, failing fast with a readable message. */
 export function loadEnv(source = process.env) {
   const result = schema.safeParse(source)
@@ -19,5 +21,11 @@ export function loadEnv(source = process.env) {
     const problems = result.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n')
     throw new Error(`Invalid environment configuration:\n${problems}`)
   }
-  return result.data
+  cached = result.data
+  return cached
+}
+
+/** Validated environment, loaded once on first use. */
+export function env() {
+  return cached ?? loadEnv()
 }
