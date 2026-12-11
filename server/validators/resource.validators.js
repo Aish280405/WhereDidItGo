@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { objectId, httpUrl, optionalHttpUrl, tags, pagination } from './common.js'
+import { RESOURCE_TYPES } from '../models/Resource.js'
 
 const shared = {
   title: z.string().trim().min(1, 'Title is required').max(200),
@@ -36,7 +37,22 @@ export const updateResourceSchema = z
 
 export const favouriteSchema = z.object({ isFavourite: z.boolean() })
 
-export const listResourcesQuery = z.object({
+const csv = (item) =>
+  z
+    .string()
+    .transform((s) => s.split(',').map((v) => v.trim()).filter(Boolean))
+    .pipe(z.array(item))
+
+const booleanString = z.enum(['true', 'false']).transform((v) => v === 'true')
+
+/** Query parameters for GET /api/resources and GET /api/resources/search. */
+export const searchResourcesQuery = z.object({
   ...pagination,
-  collectionId: objectId.optional(),
+  q: z.string().trim().max(200, 'Search is too long').optional(),
+  type: csv(z.enum(RESOURCE_TYPES)).optional(), // "image,pdf"
+  collectionId: z.union([objectId, z.literal('none')]).optional(), // "none" = not in any collection
+  tags: csv(z.string().toLowerCase().max(40)).pipe(z.array(z.string()).max(10)).optional(), // "react,hooks"
+  domain: z.string().trim().toLowerCase().max(255).optional(),
+  favourite: booleanString.optional(),
+  sort: z.enum(['relevance', 'newest', 'oldest', 'az', 'za']).optional(),
 })

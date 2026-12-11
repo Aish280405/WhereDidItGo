@@ -14,21 +14,6 @@ export async function getOwnedResource(userId, id) {
 
 const populated = (resource) => resource.populate('collectionId', COLLECTION_FIELDS)
 
-export async function listResources(userId, { page, limit, collectionId }) {
-  const filter = { userId }
-  if (collectionId) filter.collectionId = collectionId
-
-  const [items, total] = await Promise.all([
-    Resource.find(filter)
-      .sort({ createdAt: -1, _id: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .populate('collectionId', COLLECTION_FIELDS),
-    Resource.countDocuments(filter),
-  ])
-  return { items, total }
-}
-
 export async function getResource(userId, id) {
   return populated(await getOwnedResource(userId, id))
 }

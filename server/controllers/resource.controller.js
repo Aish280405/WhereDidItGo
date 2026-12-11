@@ -1,14 +1,16 @@
 import * as resources from '../services/resource.service.js'
+import { searchResources } from '../services/search.service.js'
 import { sendSuccess } from '../utils/response.js'
 import { paginationMeta } from '../utils/pagination.js'
 
 const uid = (req) => req.user._id
 const id = (req) => req.validated.params.id
 
-export async function list(req, res) {
+/** Used by both GET /api/resources and GET /api/resources/search. */
+export async function search(req, res) {
   const query = req.validated.query
-  const { items, total } = await resources.listResources(uid(req), query)
-  sendSuccess(res, items, { meta: paginationMeta({ ...query, total }) })
+  const { items, total, mode } = await searchResources(uid(req), query)
+  sendSuccess(res, items, { meta: { ...paginationMeta({ ...query, total }), mode } })
 }
 
 export async function getOne(req, res) {

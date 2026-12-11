@@ -7,13 +7,17 @@ import {
   createResourceSchema,
   updateResourceSchema,
   favouriteSchema,
-  listResourcesQuery,
+  searchResourcesQuery,
 } from '../validators/resource.validators.js'
 
 const router = Router()
 router.use(requireAuth)
 
-router.get('/', validate({ query: listResourcesQuery }), resources.list)
+const searchQuery = validate({ query: searchResourcesQuery })
+
+router.get('/', searchQuery, resources.search)
+// Must come before '/:id' so "search" is not treated as an id.
+router.get('/search', searchQuery, resources.search)
 router.post('/', validate({ body: createResourceSchema }), resources.create)
 router.get('/:id', validate({ params: idParams }), resources.getOne)
 router.put('/:id', validate({ params: idParams, body: updateResourceSchema }), resources.update)

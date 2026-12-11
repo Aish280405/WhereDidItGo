@@ -85,7 +85,7 @@ describe('GET /api/resources', () => {
     const page1 = await alice.get('/api/resources?limit=2')
     assert.equal(page1.status, 200)
     assert.deepEqual(page1.body.data.map((r) => r.title), ['A3', 'A2'])
-    assert.deepEqual(page1.body.meta, { page: 1, limit: 2, total: 3, totalPages: 2 })
+    assert.deepEqual(page1.body.meta, { page: 1, limit: 2, total: 3, totalPages: 2, mode: 'browse' })
 
     const page2 = await alice.get('/api/resources?limit=2&page=2')
     assert.deepEqual(page2.body.data.map((r) => r.title), ['A1'])
