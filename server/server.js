@@ -1,8 +1,13 @@
 import 'dotenv/config'
-import app from './app.js'
+import { loadEnv } from './config/env.js'
+import { connectDB } from './config/db.js'
 
-const port = process.env.PORT || 5000
+const env = loadEnv()
+const { default: app } = await import('./app.js')
 
-app.listen(port, () => {
-  console.log(`API listening on http://localhost:${port}`)
+await connectDB(env.MONGODB_URI)
+console.log('MongoDB connected')
+
+app.listen(env.PORT, () => {
+  console.log(`API listening on http://localhost:${env.PORT}`)
 })
