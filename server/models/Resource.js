@@ -39,7 +39,16 @@ const resourceSchema = new mongoose.Schema(
     isFavourite: { type: Boolean, default: false },
     lastViewedAt: { type: Date, default: null },
   },
-  { timestamps: true },
+  {
+    timestamps: true,
+    toJSON: {
+      transform(_doc, ret) {
+        delete ret.__v
+        if (ret.metadata) delete ret.metadata.publicId
+        return ret
+      },
+    },
+  },
 )
 
 // Each type must carry the field that makes it meaningful.

@@ -6,7 +6,7 @@ const collectionSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true, minlength: 1, maxlength: 80 },
     description: { type: String, trim: true, maxlength: 500, default: '' },
   },
-  { timestamps: true },
+  { timestamps: true, toJSON: { transform: (_doc, ret) => { delete ret.__v; return ret } } },
 )
 
 // A user cannot have two collections with the same name (case-insensitive).
