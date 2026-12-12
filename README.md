@@ -179,6 +179,20 @@ The 112 backend tests cover:
 
 The Postman collection runs the same flows through the real API: 51 requests and 131 checks.
 
+## AI development experience
+
+I used the Code0 VS Code extension for the tasks below and checked its answers against the code.
+
+**1. Understanding the search flow**
+
+- **How Code0 helped:** it walked through `search.service.js` from parsing `#tag` and `site:` to the text search and the partial-match fallback. It worked through `#frontend site:react.dev hooks` step by step and listed 14 edge cases.
+- **Outcome:** this was mostly right. One detail was off: Code0 said the fallback matches any of the words, but every word in the query has to appear. No code changed.
+
+**2. Security review of link previews**
+
+- **How Code0 helped:** I asked it to review `metadata.service.js` and `netGuard.js` for SSRF and denial-of-service problems. It went through the address checks, redirects, timeouts and size limits.
+- **Outcome:** it found no problems. A few of its line numbers pointed to the wrong file, and it didn't mention the rate limits in the routes. No code changed.
+
 ## Known limitations
 
 - An item can be in only one collection.
