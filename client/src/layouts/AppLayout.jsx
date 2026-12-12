@@ -4,6 +4,7 @@ import { Menu } from 'lucide-react'
 import Sidebar from '../components/Sidebar'
 import UserMenu from '../components/UserMenu'
 import SearchBar from '../components/SearchBar'
+import AddResourceButton from '../components/AddResourceButton'
 
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -25,7 +26,7 @@ export default function AppLayout() {
           <div className="flex flex-1 justify-center">
             <SearchBar />
           </div>
-          {/* The Add Resource button is added with its forms in Phase 8. */}
+          <AddResourceButton />
           <UserMenu />
         </header>
 

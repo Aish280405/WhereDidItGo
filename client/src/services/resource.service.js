@@ -45,3 +45,20 @@ export async function markViewed(id) {
   const { data } = await api.patch(`/resources/${id}/view`)
   return data.data
 }
+
+/** Upload an image or PDF with its details. onProgress receives 0-100. */
+export async function uploadResource({ file, title, description, tags, collectionId, isFavourite }, { onProgress } = {}) {
+  const form = new FormData()
+  form.append('file', file)
+  if (title) form.append('title', title)
+  if (description) form.append('description', description)
+  if (tags?.length) form.append('tags', JSON.stringify(tags))
+  if (collectionId) form.append('collectionId', collectionId)
+  if (isFavourite) form.append('isFavourite', 'true')
+
+  const { data } = await api.post('/resources/upload', form, {
+    timeout: 120000,
+    onUploadProgress: (e) => e.total && onProgress?.(Math.round((e.loaded / e.total) * 100)),
+  })
+  return data.data
+}

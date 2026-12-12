@@ -1,12 +1,13 @@
-import { ExternalLink, Eye, Link2, Star, Trash2 } from 'lucide-react'
+import { ExternalLink, Eye, Link2, Pencil, Star, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { safeUrl } from '../../utils/format'
 
 /** Menu items shared by cards and rows. */
-export function resourceMenuItems(resource, { navigate, toggleFavourite, requestDelete }) {
+export function resourceMenuItems(resource, { navigate, toggleFavourite, requestDelete, edit }) {
   const external = safeUrl(resource.type === 'link' ? resource.url : resource.fileUrl)
   return [
     { label: 'Open details', icon: Eye, onClick: () => navigate(`/resources/${resource._id}`) },
+    { label: 'Edit', icon: Pencil, onClick: () => edit(resource) },
     external && {
       label: resource.type === 'link' ? 'Visit website' : 'Open file',
       icon: ExternalLink,

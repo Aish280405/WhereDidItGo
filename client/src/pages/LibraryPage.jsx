@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Library, SearchX, Star, X } from 'lucide-react'
+import { Library, Plus, SearchX, Star, X } from 'lucide-react'
 import ResourceResults, { ResourceResultsSkeleton } from '../components/resources/ResourceResults'
 import ViewToggle from '../components/ViewToggle'
 import Button from '../components/ui/Button'
@@ -10,6 +10,7 @@ import { EmptyState, ErrorState } from '../components/ui/States'
 import useAsync from '../hooks/useAsync'
 import useLibrary from '../hooks/useLibrary'
 import useLocalStorage from '../hooks/useLocalStorage'
+import useResourceEditor from '../hooks/useResourceEditor'
 import { searchResources } from '../services/resource.service'
 import { listCollections } from '../services/collection.service'
 import { RESOURCE_TYPES, TYPE_KEYS } from '../utils/resourceTypes'
@@ -34,6 +35,7 @@ export default function LibraryPage() {
   const [params, setParams] = useSearchParams()
   const { version } = useLibrary()
   const [view, setView] = useLocalStorage('wdig.view', 'grid')
+  const { openCreate } = useResourceEditor()
 
   const q = params.get('q') ?? ''
   const type = params.get('type') ?? ''
@@ -207,6 +209,12 @@ export default function LibraryPage() {
             icon={Library}
             title="Your library is empty"
             description="Links, notes, images and PDFs you save will show up here."
+            action={
+              <Button onClick={() => openCreate()}>
+                <Plus className="size-4" aria-hidden />
+                Add your first item
+              </Button>
+            }
           />
         )
       ) : (

@@ -21,6 +21,11 @@ export async function create(req, res) {
   sendSuccess(res, await resources.createResource(uid(req), req.validated.body), { status: 201 })
 }
 
+export async function upload(req, res) {
+  const resource = await resources.createFileResource(uid(req), req.file, req.validated.body)
+  sendSuccess(res, resource, { status: 201 })
+}
+
 export async function update(req, res) {
   sendSuccess(res, await resources.updateResource(uid(req), id(req), req.validated.body))
 }

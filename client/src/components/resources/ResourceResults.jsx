@@ -2,13 +2,16 @@ import ResourceCard from './ResourceCard'
 import ResourceRow from './ResourceRow'
 import { Skeleton } from '../ui/States'
 import useResourceActions from '../../hooks/useResourceActions'
+import useResourceEditor from '../../hooks/useResourceEditor'
 
 /**
  * Grid or list of resources with working favourite and delete actions.
  * onItemUpdated/onItemDeleted let the parent update its list without a full reload.
  */
 export default function ResourceResults({ items, view = 'grid', query, onItemUpdated, onItemDeleted }) {
-  const actions = useResourceActions({ onUpdated: onItemUpdated, onDeleted: onItemDeleted })
+  const base = useResourceActions({ onUpdated: onItemUpdated, onDeleted: onItemDeleted })
+  const { openEdit } = useResourceEditor()
+  const actions = { ...base, edit: (resource) => openEdit(resource, onItemUpdated) }
 
   return (
     <>
@@ -25,7 +28,7 @@ export default function ResourceResults({ items, view = 'grid', query, onItemUpd
           ))}
         </div>
       )}
-      {actions.confirmDialog}
+      {base.confirmDialog}
     </>
   )
 }

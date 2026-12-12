@@ -1,27 +1,23 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
-import { Toaster } from 'react-hot-toast'
 import './index.css'
 import App from './App.jsx'
+import AppToaster from './components/AppToaster.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { LibraryProvider } from './context/LibraryContext.jsx'
+import { ResourceEditorProvider } from './context/ResourceEditorContext.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
         <LibraryProvider>
-          <App />
+          <ResourceEditorProvider>
+            <App />
+          </ResourceEditorProvider>
         </LibraryProvider>
-        <Toaster
-          position="bottom-right"
-          toastOptions={{
-            duration: 3500,
-            className: '!text-[13px] !rounded-lg !border !border-neutral-200 !shadow-pop',
-            success: { iconTheme: { primary: '#4f46e5', secondary: '#fff' } },
-          }}
-        />
+        <AppToaster />
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,

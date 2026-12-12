@@ -2,6 +2,8 @@ import Resource from '../models/Resource.js'
 import ApiError from '../utils/ApiError.js'
 import { domainOf } from '../utils/url.js'
 import { assertCollectionAssignable } from './collection.service.js'
+import { removeFile, uploadFile } from './storage.service.js'
+import { detectFileType } from '../utils/fileType.js'
 
 const COLLECTION_FIELDS = 'name'
 
@@ -24,6 +26,7 @@ export async function createResource(userId, data) {
   const doc = { ...data, userId }
   if (data.type === 'link') {
     doc.metadata = { ...data.metadata, domain: domainOf(data.url) }
+    if (!doc.title) doc.title = doc.metadata.domain || data.url
   }
   return populated(await Resource.create(doc))
 }
@@ -54,7 +57,50 @@ export async function updateResource(userId, id, data) {
 export async function deleteResource(userId, id) {
   const resource = await getOwnedResource(userId, id)
   await resource.deleteOne()
+  if (resource.metadata?.publicId) {
+    await removeFile({ publicId: resource.metadata.publicId, type: resource.type })
+  }
   return resource
+}
+
+/** Keep a display-safe original name: no path, no control characters, bounded length. */
+function cleanFileName(name = 'file') {
+  return String(name).split(/[\\/]/).pop().replace(/[\x00-\x1f\x7f]/g, '').slice(0, 200) || 'file'
+}
+
+/**
+ * Store an uploaded image or PDF and save it as a resource. The file's real type is
+ * read from its contents and must agree with what the browser declared.
+ */
+export async function createFileResource(userId, file, fields) {
+  const detected = detectFileType(file.buffer)
+  if (!detected) {
+    throw badField('file', 'This file is not a supported image (JPEG, PNG, GIF, WebP) or PDF')
+  }
+  if (detected.mime !== file.mimetype) {
+    throw badField('file', 'The file contents do not match its type')
+  }
+  await assertCollectionAssignable(userId, fields.collectionId)
+
+  const originalName = cleanFileName(file.originalname)
+  const title = fields.title || originalName.replace(/\.[^.]+$/, '') || originalName
+  const stored = await uploadFile({ buffer: file.buffer, type: detected.type, userId: String(userId) })
+
+  try {
+    const resource = await Resource.create({
+      ...fields,
+      userId,
+      type: detected.type,
+      title,
+      fileUrl: stored.url,
+      metadata: { publicId: stored.publicId, originalName, mimeType: detected.mime, sizeBytes: file.size },
+    })
+    return populated(resource)
+  } catch (err) {
+    // Don't leave an orphaned file in storage if saving the record fails.
+    await removeFile({ publicId: stored.publicId, type: detected.type })
+    throw err
+  }
 }
 
 export async function setFavourite(userId, id, isFavourite) {

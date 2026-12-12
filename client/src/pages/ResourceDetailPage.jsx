@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ExternalLink, FileQuestion, Folder, Trash2 } from 'lucide-react'
+import { ArrowLeft, ExternalLink, FileQuestion, Folder, Pencil, Trash2 } from 'lucide-react'
 import FavouriteButton from '../components/resources/FavouriteButton'
 import Favicon from '../components/resources/Favicon'
 import TagList from '../components/resources/TagList'
@@ -9,6 +9,7 @@ import Button from '../components/ui/Button'
 import { EmptyState, ErrorState, Skeleton } from '../components/ui/States'
 import useAsync from '../hooks/useAsync'
 import useResourceActions from '../hooks/useResourceActions'
+import useResourceEditor from '../hooks/useResourceEditor'
 import { getResource, markViewed } from '../services/resource.service'
 import { RESOURCE_TYPES } from '../utils/resourceTypes'
 import { formatBytes, formatDateTime, safeUrl } from '../utils/format'
@@ -104,6 +105,7 @@ export default function ResourceDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { data: resource, error, loading, reload, setData } = useAsync(({ signal }) => getResource(id, { signal }), [id])
+  const { openEdit } = useResourceEditor()
   const actions = useResourceActions({ onUpdated: setData, onDeleted: () => navigate('/library', { replace: true }) })
 
   // Record the visit for "recently viewed". Failure here should not disturb the page.
@@ -163,6 +165,10 @@ export default function ResourceDetailPage() {
               </Button>
             </a>
           )}
+          <Button variant="secondary" onClick={() => openEdit(resource, setData)}>
+            <Pencil className="size-4" aria-hidden />
+            Edit
+          </Button>
           <Button variant="secondary" onClick={() => actions.requestDelete(resource)} aria-label="Delete" title="Delete" className="text-red-600 hover:bg-red-50">
             <Trash2 className="size-4" aria-hidden />
           </Button>

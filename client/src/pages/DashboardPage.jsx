@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, Folder, FolderOpen, Library, Star } from 'lucide-react'
+import Button from '../components/ui/Button'
+import useResourceEditor from '../hooks/useResourceEditor'
 import ResourceResults from '../components/resources/ResourceResults'
 import { EmptyState, ErrorState, Skeleton } from '../components/ui/States'
 import useAsync from '../hooks/useAsync'
@@ -103,6 +105,7 @@ function DashboardSkeleton() {
 export default function DashboardPage() {
   const { user } = useAuth()
   const { version } = useLibrary()
+  const { openCreate } = useResourceEditor()
   const stats = useAsync(({ signal }) => getStats({ signal }), [version])
   const recent = useAsync(({ signal }) => getRecent(6, { signal }), [version])
   const collections = useAsync(({ signal }) => listCollections({ signal }), [version])
@@ -151,6 +154,19 @@ export default function DashboardPage() {
               icon={Library}
               title="Your library is empty"
               description="Save your first link, note, image or PDF and it will appear here."
+              action={
+                <div className="flex flex-wrap justify-center gap-2">
+                  {TYPE_KEYS.map((t) => {
+                    const Icon = RESOURCE_TYPES[t].icon
+                    return (
+                      <Button key={t} variant="secondary" onClick={() => openCreate(t)}>
+                        <Icon className={cn('size-4', RESOURCE_TYPES[t].text)} aria-hidden />
+                        {RESOURCE_TYPES[t].label}
+                      </Button>
+                    )
+                  })}
+                </div>
+              }
             />
           ) : (
             <div className="grid gap-6 lg:grid-cols-3">
