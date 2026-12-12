@@ -1,392 +1,195 @@
 # WhereDidItGo
 
-> Save it now. Find it when you need it.
+**A personal digital library for links, notes, images and PDFs, with fast server-side search.**
+*Save it now. Find it when you need it.*
 
-WhereDidItGo is a personal digital library. Useful things tend to end up scattered across browser bookmarks, screenshots, downloads and note apps. WhereDidItGo keeps **links, notes, images and PDFs** in one place, so you can organise them into collections and find them again with a fast search.
+**Live demo:** https://where-did-it-go-nine.vercel.app
+**API:** https://wheredidit-go-api.onrender.com/api/health
 
-It is a full-stack MERN application: React and Vite on the frontend, Express and MongoDB on the backend, with Cloudinary for file storage. Search uses conventional MongoDB text indexes and queries. The app has no AI features.
-
-- **Live app:** _add your Vercel URL here after deploying_
-- **API:** _add your Render URL here_ (health check at `/api/health`)
-
----
-
-## Contents
-
-- [Features](#features)
-- [Tech stack](#tech-stack)
-- [Project structure](#project-structure)
-- [How it works](#how-it-works)
-- [Running locally](#running-locally)
-- [Environment variables](#environment-variables)
-- [Testing](#testing)
-- [API reference](#api-reference)
-- [Deployment](#deployment)
-- [Troubleshooting](#troubleshooting)
-- [Known limitations](#known-limitations)
+> The API runs on a free hosting plan that sleeps when idle, so the first request can take up to a minute. The app shows a "waking up the server" message while it starts.
 
 ---
+
+## Overview
+
+People save useful things all over the place: browser bookmarks, screenshots, downloads, note apps. Then they can't find them. WhereDidItGo keeps all of it in one library:
+
+- **Links**, with their title, description, favicon and preview image read automatically from the page
+- **Notes** with free-text content
+- **Images and PDFs**, stored in Cloudinary
+
+Everything can be tagged, grouped into collections, starred as a favourite and found again through a single search bar.
+
+WhereDidItGo is a traditional full-stack MERN application. Search runs on the server and uses MongoDB text indexes and queries. The app has no AI, embeddings or semantic search.
 
 ## Features
 
-**Saving things**
-- **Links:** paste a URL and the app reads the page's title, description, favicon and preview image from its Open Graph tags. Every extracted field can be edited before or after saving.
-- **Notes:** a title and free-text content.
-- **Images and PDFs:** upload JPEG, PNG, GIF, WebP or PDF files up to 10 MB. You can drag and drop them, or paste a screenshot straight into the dialog. Files are stored in Cloudinary.
-- **Shared fields:** every item can have a description, up to 20 tags, an optional collection and a favourite flag, and it records when it was created and last edited.
-
-**Finding things**
-- **Universal search** runs on the server across titles, descriptions, note content, tags and website domains. It searches as you type, with a 300 ms debounce, and highlights matching words.
-- If no whole word matches, for example while "kube" is still half-typed, search falls back to partial matching.
-- **Search operators:** `#react` filters by tag and `site:github.com` filters by domain, including subdomains.
-- **Filters and sorting:** filter by type (one or several), collection or "not in a collection", favourites, tags and domain. Sort by best match, newest, oldest or A to Z and Z to A. Results come in pages.
-- **Shareable URLs:** every filter is kept in the URL, so a filtered view can be bookmarked and the back button works.
-
-**Organising**
-- **Collections:** create, rename, describe and delete them. Deleting a collection **keeps its items** and just removes them from it.
-- **Favourites:** a dedicated page lists starred items.
-- **Recent:** one view lists items by when they were added, grouped as Today, Yesterday, This week and so on. Another lists items you opened recently, tracked with `lastViewedAt`.
-- **Dashboard:** totals by type, favourites, a type breakdown, recently added and viewed items, and your collections. All of it comes from MongoDB aggregation.
-
-**Interface**
-- A sidebar layout inspired by Notion, Raindrop.io and Linear, with grid and list views and a separate preview style for each type.
-- Works on phones, tablets and desktops.
-- Loading, empty, no-results and error states, confirmation dialogs and toasts.
-- Keyboard shortcuts: `/` or `⌘K` focuses search, `N` opens the Add dialog, and `⌘/Ctrl+Enter` saves a note.
-
----
+| Area | What is implemented |
+|---|---|
+| **Authentication** | Register, log in and log out with bcrypt-hashed passwords and JWTs. Logging out revokes the token on the server. Frontend routes and every API route are protected, and users can only reach their own data. |
+| **Resources** | Create, view, edit and delete all four types. Links are previewed from Open Graph tags, and every extracted field can be edited. Images and PDFs can be uploaded by drag and drop, file picker, or pasting a screenshot. Every item has a title, description, up to 20 tags, an optional collection, a favourite flag and timestamps. |
+| **Universal search** | Searches titles, descriptions, note content, tags and domains in MongoDB, ranked by relevance. Filters cover type, collection, favourites, tags and domain. Sorting is newest, oldest, or A to Z and Z to A, with pagination and a 300 ms debounce on input. `#tag` and `site:domain` work as operators, half-typed words still find matches, and matching words are highlighted. |
+| **Collections** | Create, rename, describe and delete collections, and view the items in each. Deleting a collection keeps its items and just removes them from it. |
+| **Favourites and recent** | A Favourites page, a Recently added timeline grouped by day, and Recently viewed items tracked with `lastViewedAt`. |
+| **Dashboard** | Totals for all items, links, notes, images and PDFs and favourites, plus a breakdown by type, recent items and collections. All figures come from MongoDB aggregation. |
+| **Interface** | A sidebar layout with a prominent search bar and an Add dialog. Grid and list views, with a different preview for each type. It works on phones, tablets and desktops. Loading, empty, no-results and error states, confirmation dialogs and toasts. Keyboard shortcuts: `/` or `⌘K` for search and `N` to add. |
 
 ## Tech stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 19, Vite, Tailwind CSS v4, React Router, Axios, Lucide icons, React Hot Toast |
-| Backend | Node.js (22.12+), Express 5, Mongoose 9, Zod 4, Multer, JSON Web Tokens, bcrypt, Helmet, express-rate-limit |
-| Database | MongoDB Atlas |
-| File storage | Cloudinary |
-| Testing | Node's built-in test runner, Supertest, mongodb-memory-server, Postman and Newman |
+| Frontend | React 19, Vite, Tailwind CSS v4, React Router, Axios, Lucide React, React Hot Toast |
+| Backend | Node.js, Express 5, Mongoose, Zod, Multer, jsonwebtoken, bcrypt, Helmet, express-rate-limit |
+| Database and storage | MongoDB Atlas, Cloudinary |
+| Testing | Node test runner, Supertest, mongodb-memory-server, Postman and Newman |
+| Hosting | Vercel (frontend), Render (API) |
 
-The whole project is written in JavaScript.
+## Architecture
 
----
-
-## Project structure
-
-The repository is an npm workspaces monorepo.
+The repository is an npm workspaces monorepo. On the server, each request goes through **route → middleware (auth, Zod validation) → controller → service → model**. Controllers only handle HTTP, services hold the business logic, and one error handler formats every failure the same way.
 
 ```
 WhereDidItGo/
-├── client/                    React app (Vite)
-│   ├── src/
-│   │   ├── components/        UI building blocks
-│   │   │   ├── ui/            Button, Input, Modal, Menu, Select, States…
-│   │   │   ├── resources/     cards, rows, previews, filter bar, Add/Edit form
-│   │   │   └── collections/   collection form
-│   │   ├── context/           auth, library-change notifications, Add/Edit dialog
-│   │   ├── hooks/             useAsync, useDebounce, useResourceActions…
-│   │   ├── layouts/           AppLayout (sidebar + top bar), AuthLayout
-│   │   ├── pages/             one file per route
-│   │   ├── services/          Axios API client, one module per API area
-│   │   └── utils/             formatting, file rules, type metadata
-│   └── vercel.json            SPA rewrite for Vercel
-├── server/                    Express API
-│   ├── config/                env validation, MongoDB, Cloudinary
-│   ├── controllers/           HTTP in and out only
-│   ├── middleware/            auth, validation, uploads, rate limits, errors
-│   ├── models/                User, Resource, Collection, RevokedToken
-│   ├── routes/                route definitions
-│   ├── services/              business logic: auth, resources, search, storage, link previews
-│   ├── validators/            Zod schemas
-│   ├── utils/                 ApiError, HTML scanner, network guard, file sniffing
-│   ├── scripts/dev-memory.js  run the API on a throwaway in-memory database
-│   └── tests/                 112 automated tests
-├── docs/postman/              Postman collection, environment and sample files
-├── render.yaml                Render blueprint for the API
-└── package.json               workspace scripts
+├── client/src/
+│   ├── components/    ui/ (Button, Modal, Menu…), resources/ (cards, previews, filters, Add/Edit form), collections/
+│   ├── pages/         Dashboard, Library, Favourites, Recent, Collections, Collection, Resource, Settings, Login, Register
+│   ├── layouts/       App shell (sidebar and top bar) and auth layout
+│   ├── context/       Auth, library-change notifications, the shared Add/Edit dialog
+│   ├── hooks/         useAsync (cancellable requests), useDebounce, resource and collection actions
+│   ├── services/      Axios client and one module per API area
+│   └── utils/
+├── server/
+│   ├── config/        Environment validation, MongoDB, Cloudinary
+│   ├── routes/  controllers/  services/  models/  validators/  middleware/  utils/
+│   └── tests/         112 automated tests
+└── docs/postman/      Postman collection and sample files
 ```
-
-Each request goes through **route → middleware (auth, validation) → controller → service → model**. Controllers never touch the database directly, and services never touch `req` or `res`.
-
----
-
-## How it works
 
 ### Data model
 
 | Model | Fields |
 |---|---|
-| **User** | `name`, `email` (unique, lowercased), `password` (bcrypt hash, never returned), timestamps |
-| **Resource** | `userId`, `title`, `description`, `type` (`link`, `note`, `image` or `pdf`), `url`, `content`, `fileUrl`, `metadata { domain, favicon, previewImage, originalName, mimeType, sizeBytes, publicId }`, `tags[]`, `collectionId`, `isFavourite`, `lastViewedAt`, timestamps |
-| **Collection** | `userId`, `name` (unique per user, ignoring case), `description`, timestamps |
-| **RevokedToken** | `jti`, `expiresAt`, with a TTL index, so logged-out tokens are cleared automatically once they would have expired |
+| User | `name`, `email` (unique), `password` (bcrypt hash, never returned), timestamps |
+| Resource | `userId`, `title`, `description`, `type` (`link`, `note`, `image` or `pdf`), `url`, `content`, `fileUrl`, `metadata` (`domain`, `favicon`, `previewImage`, file name, size and type), `tags`, `collectionId`, `isFavourite`, `lastViewedAt`, timestamps |
+| Collection | `userId`, `name` (unique per user, ignoring case), `description`, timestamps |
 
-The model enforces each type's required field, so a link needs a `url`, a note needs `content` and a file needs a `fileUrl`. Tags are lowercased and de-duplicated.
+A fourth, small `RevokedToken` model stores logged-out tokens. Its TTL index deletes each entry once the token would have expired anyway.
 
-### Indexes
+Every index starts with `userId`, so each query only reads the current user's data. Separate compound indexes cover the type, collection, favourite, recently viewed, tag and domain views. A weighted text index covers title, tags, domain, description and note content.
 
-Every index starts with `userId`, so each query only scans the current user's data.
+## Key implementation decisions
 
-- `{ userId, createdAt }` for the library and recently added items
-- `{ userId, type, createdAt }`, `{ userId, collectionId, createdAt }` and `{ userId, isFavourite, createdAt }` for the filters
-- `{ userId, lastViewedAt }` for recently viewed items
-- `{ userId, tags }` and `{ userId, metadata.domain }` for tag and domain matching
-- A **weighted text index** over `title` (10), `tags` (6), `metadata.domain` (4), `description` (3) and `content` (1). Because it is prefixed by `userId`, MongoDB requires every `$text` query to include the user's id, so search can't cross between accounts.
+**Search runs entirely in MongoDB.**
+- `GET /api/resources/search` first takes `#tag` and `site:domain` out of the query and turns them into exact filters.
+- The remaining words go through `$text`, ranked by `textScore`.
+- If no whole word matches, the same words run as an escaped, case-insensitive substring match, so results still appear while a word is half typed.
+- Filters, sorting and pagination are applied in the same query, and the response reports which mode was used.
+- The text index is prefixed by `userId`, so MongoDB will not run a text search without the user's id. Search can't leak across accounts.
 
-### Search
+**Ownership is checked everywhere.**
+- Every lookup includes the authenticated user's id.
+- Another user's resource or collection returns 404, as if it didn't exist, which also hides whether it exists.
+- An item can't be placed in another user's collection.
+- Zod strips unknown fields, so clients can't set `userId`, `type` or `fileUrl`.
 
-`GET /api/resources/search` builds one MongoDB query from the request:
+**Uploads are validated by content, not just by name.**
+- Multer accepts one file of up to 10 MB.
+- The server reads the file's first bytes to confirm it really is a JPEG, PNG, GIF, WebP or PDF, and that this matches the declared type.
+- Text fields and collection ownership are checked before anything is sent to Cloudinary.
+- If saving the record fails, the stored file is deleted. Deleting an item also deletes its file.
 
-1. `#tag` and `site:domain` tokens are taken out of `q` and become exact filters.
-2. The remaining words run through `$text` and are ranked by `textScore` (best match).
-3. If that finds nothing, the same words run as an escaped, case-insensitive partial match on the same fields. The response's `meta.mode` reports `text`, `partial` or `browse`.
-4. Type, collection, favourite, tag and domain filters, sorting and pagination are applied in the database. The client never downloads the whole library.
+**Link previews are protected against server-side request forgery.** The server fetches pages on users' behalf, so:
+- It only allows http and https on ports 80 and 443.
+- It refuses localhost, private and link-local ranges (including the cloud metadata address), and their IPv6 forms.
+- The address check runs inside the DNS lookup the socket uses, so a hostname can't pass validation and then resolve to an internal address (DNS rebinding).
+- Every redirect is checked again, with a maximum of five.
+- Each fetch has an 8 second deadline and reads at most 1 MB.
+- Pages are parsed with a linear-time scanner, so hostile HTML can't stall the server.
 
-### Security
+**Other safeguards.**
+- bcrypt at cost 12. Login takes the same time whether or not the email exists.
+- The JWT algorithm is pinned to HS256.
+- Login and registration are rate limited, and so are previews, saving and uploads.
+- Helmet sets security headers, and CORS allows only the frontend's origin.
+- Environment variables are validated at startup, and no secrets are sent to the frontend.
 
-- **Passwords:** hashed with bcrypt at cost 12. Login does the same amount of work for unknown emails, so response timing doesn't reveal which emails are registered.
-- **JWT:** HS256 is pinned. Each token has a `jti`, and logout revokes that token on the server.
-- **Ownership:** every query includes the authenticated user's id. Another user's item returns **404**, as if it didn't exist, and an item can't be put into another user's collection.
-- **Validation:** Zod checks every body, query and parameter, and unknown fields are stripped. That stops mass assignment of fields like `userId`, `type` or `fileUrl`. Search input is regex-escaped.
-- **Uploads:** only allowed MIME types up to 10 MB are accepted. The file's **actual bytes** must match its declared type, so a renamed `.exe` is rejected. Folder paths are stripped from file names. If saving the record fails, the stored file is deleted again.
-- **Link previews (SSRF protection):**
-  - Only http and https on ports 80 and 443 are allowed, and URLs can't contain a username or password.
-  - Localhost, `.local` and `.internal` names, private, link-local, CGNAT and reserved ranges, the cloud metadata address, and their IPv6, IPv4-mapped and NAT64 forms are all refused.
-  - The address check runs **inside the DNS lookup the socket uses**, which defeats DNS rebinding.
-  - Every redirect is checked again, with a maximum of five.
-  - The whole fetch has an 8 second deadline and reads at most 1 MB after decompression.
-  - HTML is read by a linear-time scanner, so hostile pages can't stall the server.
-- **Rate limits:**
-  - Login and register: 20 per IP per 15 minutes.
-  - Link previews: 30 per user per minute.
-  - Saving items: 60 per user per minute.
-  - Uploads: 60 per user per hour.
-  - The whole API also has a loose per-IP ceiling.
-- **Headers and configuration:** Helmet sets security headers, and CORS only allows `CLIENT_ORIGIN`. Errors go through one central handler that never leaks stack traces. All secrets come from environment variables, and the frontend never sees database, JWT or Cloudinary secrets.
+**Frontend data flow.**
+- Library filters live in the URL, so views can be bookmarked and the back button works.
+- Requests go through a small `useAsync` hook that cancels outdated requests, so a slow search response can never replace a newer one.
+- After a change anywhere in the app, such as deleting an item from a card, whatever is on screen fetches fresh data.
 
----
+## API
+
+All responses use `{ success: true, data, meta? }` or `{ success: false, error: { message, details? } }`, with matching HTTP status codes (400, 401, 404, 409, 413, 422, 429 and so on). Every route except register and login needs `Authorization: Bearer <token>`.
+
+| Area | Endpoints |
+|---|---|
+| Auth | `POST /api/auth/register` · `POST /api/auth/login` · `GET /api/auth/me` · `POST /api/auth/logout` |
+| Resources | `GET /api/resources` · `GET /api/resources/search` · `POST /api/resources` · `GET /api/resources/:id` · `PUT /api/resources/:id` · `DELETE /api/resources/:id` · `PATCH /api/resources/:id/favourite` · `PATCH /api/resources/:id/view` |
+| Uploads and previews | `POST /api/resources/upload` (multipart, images and PDFs) · `POST /api/resources/link-preview` |
+| Collections | `GET /api/collections` · `POST /api/collections` · `GET /api/collections/:id` · `PUT /api/collections/:id` · `DELETE /api/collections/:id` |
+| Dashboard | `GET /api/dashboard/stats` · `GET /api/dashboard/recent` · `GET /api/dashboard/favourites` |
+
+Search accepts these query parameters:
+- `q`: keywords, with `#tag` and `site:domain` operators
+- `type`: a comma-separated list
+- `collectionId`, or `none` for items not in a collection
+- `tags`, `domain` and `favourite`
+- `sort`: `relevance`, `newest`, `oldest`, `az` or `za`
+- `page` and `limit`
+
+## Testing
+
+**Automated backend tests.** Run them with `npm test`. There are 112 tests, and they run offline against an in-memory MongoDB, so they need no credentials. They cover:
+- Registration and login.
+- Protected routes, including tampered, expired and `alg:none` tokens, and logout revocation.
+- Saving all four types, editing and deleting.
+- Search, filters, sorting and pagination.
+- Collections, including deletion keeping their items.
+- Favourites and view tracking.
+- Upload validation: wrong types, disguised files, oversized and malformed uploads.
+- Ownership on every route.
+- Dashboard statistics.
+- The link-preview safeguards: blocked addresses and redirects, timeouts, size limits and hostile pages.
+
+**Postman.** `docs/postman/WhereDidItGo.postman_collection.json` holds 51 requests and 131 assertions. It runs the full workflow in order: sign-up, collections, every resource type including uploads, search, the dashboard, access checks with a second account, and cleanup. Import it into Postman, or run `npm run test:api` from a terminal while the API is running.
+
+**Manual end-to-end checks.** Every page was tested in a browser at phone, tablet and desktop widths, using real uploads to Cloudinary and real link previews. The production build was also tested against MongoDB Atlas.
 
 ## Running locally
 
-**Requirements:** Node.js 22.12 or newer and npm 10 or newer. For data that persists, you also need a MongoDB Atlas database and a Cloudinary account (both have free tiers).
+You need Node.js 22.12 or later.
 
 ```bash
 git clone https://github.com/Aish280405/WhereDidItGo.git
 cd WhereDidItGo
-npm install                               # installs client and server
-cp server/.env.example server/.env        # then fill it in (see below)
+npm install
+cp server/.env.example server/.env    # add MongoDB, JWT and Cloudinary values
 cp client/.env.example client/.env
-npm run dev                               # API on :5050, app on :5173
+npm run dev                           # API on http://localhost:5050, app on http://localhost:5173
 ```
 
-Open http://localhost:5173. In development, Vite proxies `/api` to the API, so you don't need any CORS setup.
+**Without a database account:** run `npm run dev:memory -w server` and `npm run dev -w client` in two terminals. The API then uses a temporary in-memory database that is wiped when it stops. Image and PDF uploads still need Cloudinary credentials.
 
-**Trying it without Atlas:** `npm run dev:memory -w server` starts the API on a temporary in-memory database, which is wiped when it stops. Run `npm run dev -w client` in a second terminal.
-
-### Setting up the services
-
-1. **MongoDB Atlas:**
-   - Create a free cluster and follow the "Connect" dialog.
-   - Create a database user and allow your IP address.
-   - Pick **Drivers** and copy the connection string.
-   - Put the database name after `.mongodb.net/`, for example `/wheredidit-go?retryWrites=…`.
-2. **Cloudinary:**
-   - Go to Settings → API Keys and copy the **cloud name**, **API key** and **API secret**. Use a key with permission to upload and delete assets, such as the default *Root* key.
-   - On free accounts, turn on **Settings → Security → "Allow delivery of PDF and ZIP files"**. Without it, uploaded PDFs return 401 when opened.
-3. **JWT secret:** generate one with:
-   ```bash
-   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
-   ```
-
-### Scripts
-
-Run these from the repository root:
-
-| Command | What it does |
+| Variable (`server/.env`) | Purpose |
 |---|---|
-| `npm run dev` | API and client together, with reload |
-| `npm run build` | Production build of the client into `client/dist` |
-| `npm start` | Start the API |
-| `npm test` | Backend test suite, offline, on an in-memory MongoDB |
-| `npm run test:api` | Postman collection through Newman, against a running API on :5050 |
-| `npm run lint -w client` | Lint the client |
+| `MONGODB_URI` | MongoDB connection string |
+| `JWT_SECRET` | At least 32 random characters |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | File storage (optional for trying the app) |
+| `CLIENT_ORIGIN` | Allowed frontend origin. Defaults to `http://localhost:5173` |
 
----
+The client's only setting is `VITE_API_URL`, which defaults to `/api`. In development, Vite proxies that path to the API.
 
-## Environment variables
+## Limitations and future work
 
-**`server/.env`**
+- An item can belong to only one collection. Supporting several would mean a many-to-many relation.
+- Text search matches whole words with English stemming, plus a substring fallback. It doesn't correct typos.
+- Some websites block automated requests, so they can't be previewed. The link still saves, and the user can type in the details.
+- Preview images load from the original site and can disappear if that site removes them.
+- Possible next steps: bulk actions, import from browser bookmarks, a text preview of PDF pages, and per-user storage quotas.
 
-| Variable | Required | Description |
-|---|---|---|
-| `MONGODB_URI` | yes | MongoDB connection string, including the database name |
-| `JWT_SECRET` | yes | At least 32 random characters |
-| `JWT_EXPIRES_IN` | no | Token lifetime, `7d` by default |
-| `CLIENT_ORIGIN` | yes in production | Allowed browser origin(s), comma-separated. Defaults to `http://localhost:5173` |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | for uploads | Without them, uploads return a clear 503 and everything else works |
-| `PORT` | no | `5050` by default |
-| `NODE_ENV` | no | `development`, `test` or `production` |
-| `TRUST_PROXY` | no | Number of proxies in front of the API. Defaults to 1 in production |
+## Author
 
-The server validates these on startup and exits with a readable message if one is missing or malformed.
+Aishwaryaa ([@Aish280405](https://github.com/Aish280405))
 
-**`client/.env`**
-
-| Variable | Description |
-|---|---|
-| `VITE_API_URL` | API base URL. Use `/api` locally, or the full Render URL in production, e.g. `https://wheredidit-go-api.onrender.com/api` |
-
----
-
-## Testing
-
-### Automated backend tests: `npm test`
-
-The suite has 112 tests that run against a throwaway in-memory MongoDB, with Cloudinary and DNS replaced by test doubles, so it needs no credentials or internet. They cover:
-
-| Area | Examples |
-|---|---|
-| Registration and login | Hashing, duplicate emails, field errors, the same 401 for wrong password and unknown email |
-| Auth and protected routes | Missing, tampered, expired, `alg:none` and wrong-secret tokens; deleted users; logout revocation |
-| Saving all four types | Links (domain derived, auto-preview), notes, image and PDF uploads |
-| Editing and deleting | Partial updates, fields that don't fit the type rejected, type and owner unchangeable, files removed from storage |
-| Search and filtering | Text, stemming, partial fallback, `#tag` and `site:`, type, collection and favourite filters, every sort order, pagination, regex escaping |
-| Collections | CRUD, case-insensitive unique names, deleting keeps resources |
-| Favourites and views | Toggling without changing `updatedAt`, `lastViewedAt` |
-| File upload validation | Disallowed types, disguised files, over 10 MB, missing file, malformed multipart, non-ASCII names |
-| Ownership and access control | Every route returns 404 for another user's data; search and dashboard are scoped |
-| Dashboard statistics | Empty library, counts by type, favourites and collections, per-user scoping |
-| Link-preview security | Blocked address ranges, blocked redirects, DNS rebinding, timeouts, size limits, compression bombs, truncated responses, hostile HTML |
-
-### Postman
-
-`docs/postman/WhereDidItGo.postman_collection.json` holds 51 requests and 131 assertions. Each request saves the ids it needs for later ones, so the folders run in order:
-
-1. **Auth:** register, login, me, error cases, and a second user.
-2. **Collections:** CRUD, a duplicate name, and another user's access.
-3. **Resources:** create every type, upload validation, update, favourite, view, ownership, link preview, and the blocked metadata address.
-4. **Search:** keyword, partial, tag, operators, filters with pagination, and cross-user isolation.
-5. **Dashboard:** stats, recent, favourites.
-6. **Cleanup:** delete the collection and check that its items survive, delete everything, log out, and check the token is rejected.
-
-In Postman, choose **Import**, then pick the collection and `WhereDidItGo.local.postman_environment.json`, and run it with the Collection Runner. To run it from a terminal, start the API and run `npm run test:api`.
-
-The upload requests need Cloudinary credentials on the server, and the link-preview request needs internet access.
-
----
-
-## API reference
-
-Every response has one of two shapes:
-
-```json
-{ "success": true, "data": { }, "meta": { } }
-{ "success": false, "error": { "message": "Validation failed", "details": [{ "field": "email", "message": "Enter a valid email address" }] } }
-```
-
-All routes except register, login and health need `Authorization: Bearer <token>`.
-
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/api/health` | Health check |
-| POST | `/api/auth/register` | Create an account. Returns `{ user, token }` |
-| POST | `/api/auth/login` | Log in. Returns `{ user, token }` |
-| GET | `/api/auth/me` | Current user |
-| POST | `/api/auth/logout` | Revoke the current token |
-| GET | `/api/resources` | List with the same parameters as search |
-| GET | `/api/resources/search` | `q`, `type` (comma list), `collectionId` (or `none`), `tags` (comma list), `domain`, `favourite`, `sort` (`relevance`, `newest`, `oldest`, `az`, `za`), `page`, `limit` (up to 100) |
-| POST | `/api/resources` | Create a link or note (JSON). Links without `metadata` are previewed automatically |
-| POST | `/api/resources/upload` | Create an image or PDF. `multipart/form-data` with `file` plus optional `title`, `description`, `tags` (JSON array), `collectionId`, `isFavourite` |
-| POST | `/api/resources/link-preview` | `{ url }` returns `{ title, description, favicon, previewImage, siteName, domain, finalUrl }` |
-| GET | `/api/resources/:id` | One resource, with its collection's name |
-| PUT | `/api/resources/:id` | Update any of `title`, `description`, `tags`, `collectionId`, `isFavourite`, plus `url` and `metadata` for links or `content` for notes |
-| DELETE | `/api/resources/:id` | Delete a resource, and its stored file if it has one |
-| PATCH | `/api/resources/:id/favourite` | `{ isFavourite: boolean }` |
-| PATCH | `/api/resources/:id/view` | Record a view (`lastViewedAt`) |
-| GET | `/api/collections` | List, with `resourceCount` |
-| POST | `/api/collections` | `{ name, description? }` |
-| GET | `/api/collections/:id` | One collection, with `resourceCount` |
-| PUT | `/api/collections/:id` | Rename or re-describe |
-| DELETE | `/api/collections/:id` | Delete a collection and detach its resources. Returns `detachedResources` |
-| GET | `/api/dashboard/stats` | `{ total, byType, files, favourites, collections }` |
-| GET | `/api/dashboard/recent?limit=6` | `{ added, viewed }` |
-| GET | `/api/dashboard/favourites?limit=6` | Latest favourites |
-
-**Status codes:**
-- `200`, `201`: success.
-- `400`: validation failed.
-- `401`: not logged in, or the session ended.
-- `404`: not found, or not yours.
-- `409`: duplicate.
-- `413`: file too large.
-- `415`: unsupported body encoding.
-- `422`: the page for a link preview couldn't be read.
-- `429`: rate limited.
-- `502`, `503`: file storage failed or isn't configured.
-
----
-
-## Deployment
-
-The recommended free setup:
-
-- **MongoDB Atlas** for the database.
-- **Render** for the API.
-- **Vercel** for the frontend.
-
-### 1. Atlas
-
-Under **Network Access**, add `0.0.0.0/0`. Render's free tier doesn't have fixed outgoing IPs, so Atlas has to accept connections from anywhere. The database stays protected by its username and password.
-
-### 2. API on Render
-
-1. Go to https://dashboard.render.com, choose **New → Blueprint**, and connect this GitHub repository. Render reads `render.yaml`.
-2. When prompted, fill in `MONGODB_URI`, the three `CLOUDINARY_*` values and `CLIENT_ORIGIN`. Use a placeholder for `CLIENT_ORIGIN` for now and update it after step 3. Render generates `JWT_SECRET` itself.
-3. Deploy, then open `https://<your-service>.onrender.com/api/health`. It should return `{"success":true,…}`.
-
-If you'd rather create the service by hand, use **New → Web Service** with:
-- Build command: `npm ci --workspace server --include-workspace-root=false --omit=dev`
-- Start command: `npm start --workspace server`
-- Health check path: `/api/health`
-- Environment variables: the ones in `render.yaml`
-
-### 3. Frontend on Vercel
-
-1. Go to https://vercel.com/new and import the repository.
-2. Set **Root Directory** to `client`. The framework is detected as Vite, the build command is `npm run build` and the output directory is `dist`.
-3. Add the environment variable `VITE_API_URL=https://<your-service>.onrender.com/api`.
-4. Deploy. `client/vercel.json` rewrites every path to `index.html`, so deep links like `/collections/…` work after a refresh.
-
-### 4. Connect them
-
-In Render, set `CLIENT_ORIGIN` to your Vercel URL, for example `https://wheredidit-go.vercel.app`, with no trailing slash, and redeploy. To allow preview deployments as well, list several origins separated by commas.
-
-Render's free services sleep after about 15 minutes without traffic, and the first request afterwards takes up to a minute. While that happens the app shows a "waking up the server" message instead of logging you out.
-
----
-
-## Troubleshooting
-
-| Symptom | Cause and fix |
-|---|---|
-| The dev proxy returns 403 from `AirTunes` | On macOS, AirPlay Receiver uses port 5000. The API defaults to 5050 for this reason; keep it that way or turn off AirPlay Receiver |
-| `Invalid environment configuration` on startup | A required variable is missing or malformed. The message names it |
-| Uploads return 503 | Cloudinary credentials aren't set on the server |
-| Uploads fail with "missing permissions" or "Invalid Signature" | The API key isn't allowed to upload, or the key and secret come from different keys. Copy both from the same row in Cloudinary's API Keys page |
-| PDFs upload but return 401 when opened | Turn on **Allow delivery of PDF and ZIP files** in Cloudinary's Security settings |
-| Browser shows CORS errors in production | `CLIENT_ORIGIN` on Render must exactly match the site's origin, including `https://` and with no trailing slash |
-| A link preview says the site returned 403 | Some sites, such as Medium and Stack Overflow, block automated requests. Save the link anyway and type in the details |
-| `MongooseServerSelectionError` | Your IP or Render isn't on Atlas's Network Access list, or the password in the URI needs URL-encoding |
-
----
-
-## Known limitations
-
-- An item can belong to only one collection.
-- Search uses MongoDB's English text index: whole words with stemming, plus a substring fallback. It doesn't do fuzzy matching of typos.
-- Link previews depend on the target site allowing automated requests.
-- Images in previews are loaded from the original site and can disappear if that site removes them.
-- Storage is limited by the Cloudinary plan. Each user is capped at 60 uploads an hour, but there is no total storage quota per user.
-
-## License
-
-[MIT](LICENSE)
+Licensed under the [MIT License](LICENSE).
