@@ -5,12 +5,15 @@ import { Toaster } from 'react-hot-toast'
 import './index.css'
 import App from './App.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
+import { LibraryProvider } from './context/LibraryContext.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <App />
+        <LibraryProvider>
+          <App />
+        </LibraryProvider>
         <Toaster
           position="bottom-right"
           toastOptions={{

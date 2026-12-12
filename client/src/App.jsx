@@ -7,6 +7,8 @@ import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import DashboardPage from './pages/DashboardPage'
 import SettingsPage from './pages/SettingsPage'
+import LibraryPage from './pages/LibraryPage'
+import ResourceDetailPage from './pages/ResourceDetailPage'
 import NotFoundPage from './pages/NotFoundPage'
 
 export default function App() {
@@ -22,6 +24,8 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
+          <Route path="/library" element={<LibraryPage />} />
+          <Route path="/resources/:id" element={<ResourceDetailPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

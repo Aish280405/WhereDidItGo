@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom'
 import { Menu } from 'lucide-react'
 import Sidebar from '../components/Sidebar'
 import UserMenu from '../components/UserMenu'
+import SearchBar from '../components/SearchBar'
 
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -21,8 +22,10 @@ export default function AppLayout() {
           >
             <Menu className="size-5" />
           </button>
-          {/* Search bar and Add Resource button are added with the library in the next phases. */}
-          <div className="flex-1" />
+          <div className="flex flex-1 justify-center">
+            <SearchBar />
+          </div>
+          {/* The Add Resource button is added with its forms in Phase 8. */}
           <UserMenu />
         </header>
 

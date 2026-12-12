@@ -6,7 +6,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server'
 const mongod = await MongoMemoryServer.create()
 process.env.MONGODB_URI = mongod.getUri()
 process.env.JWT_SECRET ||= 'local-development-secret-not-for-production-use'
-console.log('Using in-memory MongoDB (data is not saved)')
+console.log(`Using in-memory MongoDB at ${process.env.MONGODB_URI} (data is not saved)`)
 
 const stop = async () => {
   await mongod.stop()

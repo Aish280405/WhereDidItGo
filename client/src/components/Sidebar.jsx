@@ -1,10 +1,13 @@
 import { NavLink } from 'react-router-dom'
-import { LayoutDashboard, Settings, X } from 'lucide-react'
+import { LayoutDashboard, Library, Settings, X } from 'lucide-react'
 import Logo from './Logo'
 import cn from '../utils/cn'
 
-// More sections (Library, Favourites, Recent, Collections) are added as their pages are built.
-const primary = [{ to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true }]
+// Favourites, Recently Added and Collections are added with their pages in Phase 9.
+const primary = [
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/library', label: 'Library', icon: Library },
+]
 const secondary = [{ to: '/settings', label: 'Settings', icon: Settings }]
 
 function NavItem({ to, label, icon: Icon, end, onNavigate }) {
