@@ -62,3 +62,9 @@ export async function uploadResource({ file, title, description, tags, collectio
   })
   return data.data
 }
+
+/** Ask the server to read a page's title, description, favicon and preview image. */
+export async function fetchLinkPreview(url, { signal } = {}) {
+  const { data } = await api.post('/resources/link-preview', { url }, { signal, timeout: 15000 })
+  return data.data
+}

@@ -42,6 +42,8 @@ export const updateResourceSchema = z
   })
   .refine((body) => Object.keys(body).length > 0, 'Provide at least one field to update')
 
+export const linkPreviewSchema = z.object({ url: httpUrl })
+
 export const favouriteSchema = z.object({ isFavourite: z.boolean() })
 
 const csv = (item) =>

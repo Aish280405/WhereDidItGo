@@ -4,6 +4,7 @@ import { domainOf } from '../utils/url.js'
 import { assertCollectionAssignable } from './collection.service.js'
 import { removeFile, uploadFile } from './storage.service.js'
 import { detectFileType } from '../utils/fileType.js'
+import { fetchLinkMetadata } from './metadata.service.js'
 
 const COLLECTION_FIELDS = 'name'
 
@@ -25,7 +26,17 @@ export async function createResource(userId, data) {
 
   const doc = { ...data, userId }
   if (data.type === 'link') {
-    doc.metadata = { ...data.metadata, domain: domainOf(data.url) }
+    // Clients that already showed the user a preview send `metadata`; otherwise fetch it now.
+    // A failed fetch never blocks saving the link.
+    if (data.metadata === undefined) {
+      const preview = await fetchLinkMetadata(data.url).catch(() => null)
+      if (preview) {
+        doc.title ||= preview.title
+        doc.description ||= preview.description
+        doc.metadata = { favicon: preview.favicon, previewImage: preview.previewImage }
+      }
+    }
+    doc.metadata = { ...doc.metadata, domain: domainOf(data.url) }
     if (!doc.title) doc.title = doc.metadata.domain || data.url
   }
   return populated(await Resource.create(doc))

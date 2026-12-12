@@ -1,5 +1,6 @@
 import * as resources from '../services/resource.service.js'
 import { searchResources } from '../services/search.service.js'
+import { fetchLinkMetadata } from '../services/metadata.service.js'
 import { sendSuccess } from '../utils/response.js'
 import { paginationMeta } from '../utils/pagination.js'
 
@@ -19,6 +20,11 @@ export async function getOne(req, res) {
 
 export async function create(req, res) {
   sendSuccess(res, await resources.createResource(uid(req), req.validated.body), { status: 201 })
+}
+
+/** Fetch title, description, favicon and preview image for a URL so the user can review them before saving. */
+export async function linkPreview(req, res) {
+  sendSuccess(res, await fetchLinkMetadata(req.validated.body.url))
 }
 
 export async function upload(req, res) {
