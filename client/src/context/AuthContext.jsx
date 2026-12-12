@@ -6,8 +6,10 @@ import * as authApi from '../services/auth.service'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
-  // "loading" until we know whether a stored token is still valid
+  // "loading" until we know whether a stored token is still valid.
+  // "unreachable" when the server can't be reached; the saved session is kept for a retry.
   const [status, setStatus] = useState(() => (tokenStore.get() ? 'loading' : 'guest'))
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!tokenStore.get()) return
@@ -19,15 +21,26 @@ export function AuthProvider({ children }) {
         setUser(me)
         setStatus('authenticated')
       })
-      .catch(() => {
+      .catch((err) => {
         if (cancelled) return
-        tokenStore.clear()
-        setUser(null)
-        setStatus('guest')
+        // Only a 401 means the session is over. A timeout or network error (for example a
+        // free-tier server still waking up) must not log the user out.
+        if (err?.response?.status === 401) {
+          tokenStore.clear()
+          setUser(null)
+          setStatus('guest')
+        } else {
+          setStatus('unreachable')
+        }
       })
     return () => {
       cancelled = true
     }
+  }, [attempt])
+
+  const retrySession = useCallback(() => {
+    setStatus('loading')
+    setAttempt((n) => n + 1)
   }, [])
 
   useEffect(() => {
@@ -62,8 +75,8 @@ export function AuthProvider({ children }) {
   }, [])
 
   const value = useMemo(
-    () => ({ user, status, isAuthenticated: status === 'authenticated', login, register, logout }),
-    [user, status, login, register, logout],
+    () => ({ user, status, isAuthenticated: status === 'authenticated', login, register, logout, retrySession }),
+    [user, status, login, register, logout, retrySession],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

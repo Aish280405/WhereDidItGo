@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import useAuth from '../hooks/useAuth'
 import { FullPageSpinner } from './ui/Spinner'
+import ServerUnreachable from './ServerUnreachable'
 
 /**
  * Login and register pages: logged-in users go straight to the app.
@@ -11,6 +12,7 @@ export default function PublicOnlyRoute() {
   const { status } = useAuth()
   const location = useLocation()
   if (status === 'loading') return <FullPageSpinner />
+  if (status === 'unreachable') return <ServerUnreachable />
   if (status === 'authenticated') return <Navigate to={location.state?.from?.pathname ?? '/'} replace />
   return <Outlet />
 }

@@ -11,7 +11,8 @@ export const tokenStore = {
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
-  timeout: 20000,
+  // Generous because a sleeping free-tier server can take most of a minute to start.
+  timeout: 60000,
 })
 
 api.interceptors.request.use((config) => {

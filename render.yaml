@@ -1,0 +1,33 @@
+# Render Blueprint for the API. In Render: New > Blueprint, pick this repo.
+# Secrets marked sync: false are entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: wheredidit-go-api
+    runtime: node
+    plan: free
+    region: oregon
+    # npm workspaces: install from the repo root so the shared package-lock.json is used.
+    buildCommand: npm ci --workspace server --include-workspace-root=false --omit=dev
+    startCommand: npm start --workspace server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGIN
+        sync: false # your Vercel URL, e.g. https://wheredidit-go.vercel.app
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
