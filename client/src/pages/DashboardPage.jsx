@@ -146,7 +146,7 @@ export default function DashboardPage() {
             <StatCard label="Links" value={s.byType.link} icon={RESOURCE_TYPES.link.icon} tint={RESOURCE_TYPES.link} to="/library?type=link" />
             <StatCard label="Notes" value={s.byType.note} icon={RESOURCE_TYPES.note.icon} tint={RESOURCE_TYPES.note} to="/library?type=note" />
             <StatCard label="Images & PDFs" value={s.files} icon={RESOURCE_TYPES.image.icon} tint={RESOURCE_TYPES.image} to="/library?type=image%2Cpdf" />
-            <StatCard label="Favourites" value={s.favourites} icon={Star} tint={{ bg: 'bg-amber-50', text: 'text-amber-500' }} to="/library?favourite=true" />
+            <StatCard label="Favourites" value={s.favourites} icon={Star} tint={{ bg: 'bg-amber-50', text: 'text-amber-500' }} to="/favourites" />
           </div>
 
           {s.total === 0 ? (
@@ -174,14 +174,17 @@ export default function DashboardPage() {
                 <section>
                   <div className="mb-3 flex items-center justify-between">
                     <h2 className="text-[13px] font-semibold text-neutral-800">Recently added</h2>
-                    <ViewAll to="/library" />
+                    <ViewAll to="/recent" />
                   </div>
                   <ResourceResults items={recent.data.added} view="grid" onItemUpdated={updateRecent('added')} onItemDeleted={removeRecent} />
                 </section>
 
                 {recent.data.viewed.length > 0 && (
                   <section>
-                    <h2 className="mb-3 text-[13px] font-semibold text-neutral-800">Recently viewed</h2>
+                    <div className="mb-3 flex items-center justify-between">
+                      <h2 className="text-[13px] font-semibold text-neutral-800">Recently viewed</h2>
+                      <ViewAll to="/recent?tab=viewed" />
+                    </div>
                     <ResourceResults items={recent.data.viewed} view="list" onItemUpdated={updateRecent('viewed')} onItemDeleted={removeRecent} />
                   </section>
                 )}
@@ -192,7 +195,7 @@ export default function DashboardPage() {
                   <Distribution stats={s} />
                 </Panel>
 
-                <Panel title="Collections">
+                <Panel title="Collections" action={<ViewAll to="/collections" />}>
                   {collections.error ? (
                     <p className="text-[13px] text-red-600">Couldn&rsquo;t load collections.</p>
                   ) : !collections.data ? (
@@ -207,7 +210,7 @@ export default function DashboardPage() {
                       {collections.data.slice(0, 8).map((c) => (
                         <li key={c._id}>
                           <Link
-                            to={`/library?collectionId=${c._id}`}
+                            to={`/collections/${c._id}`}
                             className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] text-neutral-700 hover:bg-neutral-50"
                           >
                             <Folder className="size-4 text-neutral-400" aria-hidden />

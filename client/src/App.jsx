@@ -9,6 +9,10 @@ import DashboardPage from './pages/DashboardPage'
 import SettingsPage from './pages/SettingsPage'
 import LibraryPage from './pages/LibraryPage'
 import ResourceDetailPage from './pages/ResourceDetailPage'
+import FavouritesPage from './pages/FavouritesPage'
+import RecentPage from './pages/RecentPage'
+import CollectionsPage from './pages/CollectionsPage'
+import CollectionDetailPage from './pages/CollectionDetailPage'
 import NotFoundPage from './pages/NotFoundPage'
 
 export default function App() {
@@ -26,6 +30,10 @@ export default function App() {
           <Route index element={<DashboardPage />} />
           <Route path="/library" element={<LibraryPage />} />
           <Route path="/resources/:id" element={<ResourceDetailPage />} />
+          <Route path="/favourites" element={<FavouritesPage />} />
+          <Route path="/recent" element={<RecentPage />} />
+          <Route path="/collections" element={<CollectionsPage />} />
+          <Route path="/collections/:id" element={<CollectionDetailPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

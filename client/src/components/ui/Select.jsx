@@ -3,9 +3,13 @@ import cn from '../../utils/cn'
 
 /** Native select styled to match the inputs. Native keeps keyboard and mobile behaviour right. */
 export default function Select({ value, onChange, options, className, 'aria-label': ariaLabel, ...props }) {
+  // React only re-applies a controlled select's value when `value` changes. If options load
+  // after the value is set, remount so the browser selects the matching option.
+  const hasMatch = options.some((o) => o.value === value)
   return (
     <div className={cn('relative', className)}>
       <select
+        key={hasMatch ? 'ready' : 'waiting'}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-label={ariaLabel}

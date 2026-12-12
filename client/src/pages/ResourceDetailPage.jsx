@@ -183,7 +183,7 @@ export default function ResourceDetailPage() {
           <dl className="divide-y divide-neutral-100 rounded-xl border border-neutral-200 bg-white px-4 shadow-card">
             <DetailRow label="Collection">
               {resource.collectionId ? (
-                <Link to={`/library?collectionId=${resource.collectionId._id}`} className="inline-flex items-center gap-1.5 hover:text-accent-600">
+                <Link to={`/collections/${resource.collectionId._id}`} className="inline-flex items-center gap-1.5 hover:text-accent-600">
                   <Folder className="size-3.5 text-neutral-400" aria-hidden />
                   {resource.collectionId.name}
                 </Link>

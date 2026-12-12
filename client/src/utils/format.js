@@ -50,3 +50,27 @@ export function safeUrl(value) {
 export function pluralize(count, word, plural = `${word}s`) {
   return `${count.toLocaleString()} ${count === 1 ? word : plural}`
 }
+
+/** Bucket a date for timeline headings: Today, Yesterday, This week, This month, or "March 2025". */
+export function dayGroup(value, now = new Date()) {
+  const date = new Date(value)
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const days = Math.floor((startOfToday - new Date(date.getFullYear(), date.getMonth(), date.getDate())) / 86400000)
+  if (days <= 0) return 'Today'
+  if (days === 1) return 'Yesterday'
+  if (days < 7) return 'Earlier this week'
+  if (days < 30) return 'Earlier this month'
+  return date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+}
+
+/** Group items (already sorted newest first) by dayGroup of the given field, keeping order. */
+export function groupByDay(items, field) {
+  const groups = []
+  for (const item of items) {
+    const label = dayGroup(item[field])
+    const last = groups[groups.length - 1]
+    if (last?.label === label) last.items.push(item)
+    else groups.push({ label, items: [item] })
+  }
+  return groups
+}

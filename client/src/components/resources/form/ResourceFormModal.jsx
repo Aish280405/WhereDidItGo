@@ -8,6 +8,7 @@ import Modal from '../../ui/Modal'
 import Select from '../../ui/Select'
 import Textarea from '../../ui/Textarea'
 import useAsync from '../../../hooks/useAsync'
+import useAuth from '../../../hooks/useAuth'
 import useLibrary from '../../../hooks/useLibrary'
 import { createResource, updateResource, uploadResource } from '../../../services/resource.service'
 import { listCollections } from '../../../services/collection.service'
@@ -69,7 +70,7 @@ function changedFields(type, form, original) {
  * Add or edit a resource. In create mode the user picks the type;
  * in edit mode the type is fixed and only changed fields are sent.
  */
-export default function ResourceFormModal({ open, mode, initialType = 'link', resource, onClose, onSaved }) {
+export default function ResourceFormModal({ open, mode, initialType = 'link', defaults, resource, onClose, onSaved }) {
   const isEdit = mode === 'edit'
   const { version, notifyChange } = useLibrary()
   const [type, setType] = useState(initialType)
@@ -77,7 +78,10 @@ export default function ResourceFormModal({ open, mode, initialType = 'link', re
   const [errors, setErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
   const [progress, setProgress] = useState(null)
-  const collections = useAsync(({ signal }) => (open ? listCollections({ signal }) : Promise.resolve([])), [open, version])
+  // This dialog is mounted for the whole app, including before login, so load collections
+  // once a user is signed in and again whenever the library changes.
+  const userId = useAuth().user?._id
+  const collections = useAsync(({ signal }) => (userId ? listCollections({ signal }) : Promise.resolve([])), [version, userId])
 
   // Reset whenever the dialog opens. Opening is an event from outside this component,
   // so this is the one place an effect is the right tool.
@@ -87,7 +91,7 @@ export default function ResourceFormModal({ open, mode, initialType = 'link', re
     setOpenedFor(openKey)
     if (open) {
       setType(isEdit ? resource.type : initialType)
-      setForm(isEdit ? fromResource(resource) : EMPTY)
+      setForm(isEdit ? fromResource(resource) : { ...EMPTY, ...defaults })
       setErrors({})
       setProgress(null)
       setSubmitting(false)

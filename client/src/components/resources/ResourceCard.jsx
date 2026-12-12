@@ -32,10 +32,13 @@ export default function ResourceCard({ resource, query, actions }) {
         <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1.5 pt-1.5">
           <TagList tags={resource.tags} />
           {resource.collectionId?.name && (
-            <span className="inline-flex items-center gap-1 text-[11.5px] text-neutral-500">
+            <Link
+              to={`/collections/${resource.collectionId._id}`}
+              className="relative z-10 inline-flex items-center gap-1 text-[11.5px] text-neutral-500 hover:text-accent-600"
+            >
               <Folder className="size-3" aria-hidden />
               {resource.collectionId.name}
-            </span>
+            </Link>
           )}
         </div>
       </div>

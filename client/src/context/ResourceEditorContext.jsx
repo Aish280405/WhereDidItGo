@@ -4,13 +4,14 @@ import ResourceFormModal from '../components/resources/form/ResourceFormModal'
 
 /** One Add/Edit dialog for the whole app, opened from the top bar, empty states, cards and detail pages. */
 export function ResourceEditorProvider({ children }) {
-  const [state, setState] = useState({ open: false, mode: 'create', initialType: 'link', resource: null, onSaved: null })
+  const [state, setState] = useState({ open: false, mode: 'create', initialType: 'link', defaults: null, resource: null, onSaved: null })
 
-  const openCreate = useCallback((initialType = 'link') => {
-    setState({ open: true, mode: 'create', initialType, resource: null, onSaved: null })
+  /** defaults pre-fills fields, e.g. { collectionId } when adding from a collection page. */
+  const openCreate = useCallback((initialType = 'link', defaults = null) => {
+    setState({ open: true, mode: 'create', initialType, defaults, resource: null, onSaved: null })
   }, [])
   const openEdit = useCallback((resource, onSaved) => {
-    setState({ open: true, mode: 'edit', initialType: resource.type, resource, onSaved })
+    setState({ open: true, mode: 'edit', initialType: resource.type, defaults: null, resource, onSaved })
   }, [])
   const close = useCallback(() => setState((s) => ({ ...s, open: false })), [])
 
