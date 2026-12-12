@@ -22,7 +22,7 @@ function Chip({ children, onRemove }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-white py-0.5 pr-1 pl-2 text-[12px] text-neutral-700">
       {children}
-      <button type="button" onClick={onRemove} aria-label="Remove filter" className="rounded p-0.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700">
+      <button type="button" onClick={onRemove} aria-label="Remove filter" className="-my-1 rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700">
         <X className="size-3" />
       </button>
     </span>
@@ -176,7 +176,7 @@ export default function ResourceBrowser({ fixed = {}, header, emptyState, remove
             </Chip>
           ))}
           {domain && <Chip onRemove={() => update({ domain: '' })}>site: {domain}</Chip>}
-          <button type="button" onClick={clearAll} className="ml-1 text-[12px] font-medium text-neutral-500 hover:text-neutral-900">
+          <button type="button" onClick={clearAll} className="ml-0.5 rounded-md px-1.5 py-1.5 text-[12px] font-medium text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
             Clear all
           </button>
         </div>

@@ -32,7 +32,7 @@ function Panel({ title, action, children, className }) {
 
 function ViewAll({ to }) {
   return (
-    <Link to={to} className="inline-flex items-center gap-1 text-[12px] font-medium text-neutral-500 hover:text-accent-600">
+    <Link to={to} className="-my-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1.5 text-[12px] font-medium text-neutral-500 hover:text-accent-600">
       View all <ArrowRight className="size-3" aria-hidden />
     </Link>
   )
@@ -170,7 +170,7 @@ export default function DashboardPage() {
             />
           ) : (
             <div className="grid gap-6 lg:grid-cols-3">
-              <div className="space-y-6 lg:col-span-2">
+              <div className="min-w-0 space-y-6 lg:col-span-2">
                 <section>
                   <div className="mb-3 flex items-center justify-between">
                     <h2 className="text-[13px] font-semibold text-neutral-800">Recently added</h2>
@@ -190,7 +190,7 @@ export default function DashboardPage() {
                 )}
               </div>
 
-              <div className="space-y-6">
+              <div className="min-w-0 space-y-6">
                 <Panel title="By type">
                   <Distribution stats={s} />
                 </Panel>

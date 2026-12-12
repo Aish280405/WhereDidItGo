@@ -2,6 +2,7 @@ import dns from 'node:dns'
 import http from 'node:http'
 import https from 'node:https'
 import zlib from 'node:zlib'
+import { pipeline } from 'node:stream'
 import ApiError from '../utils/ApiError.js'
 import { extractMetadata } from '../utils/html.js'
 import { checkUrl, guardedLookup, isPublicAddress } from '../utils/netGuard.js'
@@ -27,12 +28,12 @@ const USER_AGENT = 'Mozilla/5.0 (compatible; WhereDidItGoBot/1.0; +link-preview)
 
 class FetchError extends Error {}
 
-function decompress(res) {
+function decompressor(res) {
   const encoding = (res.headers['content-encoding'] || '').toLowerCase()
-  if (encoding === 'gzip' || encoding === 'x-gzip') return res.pipe(zlib.createGunzip())
-  if (encoding === 'deflate') return res.pipe(zlib.createInflate())
-  if (encoding === 'br') return res.pipe(zlib.createBrotliDecompress())
-  return res
+  if (encoding === 'gzip' || encoding === 'x-gzip') return zlib.createGunzip()
+  if (encoding === 'deflate') return zlib.createInflate()
+  if (encoding === 'br') return zlib.createBrotliDecompress()
+  return null
 }
 
 /** One HTTP GET with no automatic redirects. Resolves with status, headers and (for HTML) the body. */
@@ -69,7 +70,6 @@ function requestOnce(url, opts, signal) {
           return resolve({ status, contentType })
         }
 
-        const stream = decompress(res)
         const chunks = []
         let size = 0
         let done = false
@@ -77,8 +77,21 @@ function requestOnce(url, opts, signal) {
           if (done) return
           done = true
           res.destroy()
+          stream.destroy()
           resolve({ status, contentType, body: Buffer.concat(chunks) })
         }
+        const fail = (err) => {
+          if (done) return
+          done = true
+          res.destroy()
+          reject(new FetchError(`Could not read the page: ${err?.message ?? 'connection closed'}`))
+        }
+        // pipeline() forwards errors and early socket closes from `res` to the decompressor,
+        // so a truncated compressed response always settles instead of hanging.
+        const unzip = decompressor(res)
+        const stream = unzip ? pipeline(res, unzip, (err) => err && fail(err)) : res
+        res.on('aborted', () => fail(new Error('connection closed early')))
+        res.on('error', fail)
         stream.on('data', (chunk) => {
           const room = opts.maxBytes - size
           chunks.push(room < chunk.length ? chunk.subarray(0, room) : chunk)
@@ -87,7 +100,8 @@ function requestOnce(url, opts, signal) {
           if (size >= opts.maxBytes || /<\/head\s*>/i.test(chunk.toString('latin1'))) finish()
         })
         stream.on('end', finish)
-        stream.on('error', (err) => (done ? null : reject(new FetchError(`Could not read the page: ${err.message}`))))
+        stream.on('error', fail)
+        stream.on('close', () => !done && fail(new Error('connection closed early')))
       },
     )
     req.on('error', reject)
@@ -121,6 +135,14 @@ function absolute(value, base) {
   }
 }
 
+function safeDecode(value) {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
 const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s)
 
 /**
@@ -142,37 +164,16 @@ export async function fetchLinkMetadata(rawUrl, overrides = {}) {
   }
 
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), opts.timeoutMs)
+  let timer
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort()
+      reject(Object.assign(new Error('timeout'), { name: 'AbortError' }))
+    }, opts.timeoutMs)
+  })
   try {
-    for (let hop = 0; ; hop++) {
-      const problem = checkUrl(url, opts.allowedPorts ? { allowedPorts: opts.allowedPorts } : undefined)
-      if (problem) throw ApiError.badRequest(problem)
-
-      const res = await requestOnce(url, opts, controller.signal)
-      if (res.location) {
-        if (hop >= opts.maxRedirects) throw new FetchError('The website redirected too many times')
-        url = new URL(res.location, url)
-        continue
-      }
-
-      const domain = domainOf(url.href)
-      const base = { url: rawUrl, finalUrl: url.href, domain, title: '', description: '', favicon: '', previewImage: '', siteName: '' }
-
-      // A direct link to an image is its own preview.
-      if (!res.body) {
-        return { ...base, title: decodeURIComponent(url.pathname.split('/').pop() || '') || domain, previewImage: /^image\//.test(res.contentType) ? url.href : '' }
-      }
-
-      const found = extractMetadata(decode(res.body, res.contentType))
-      return {
-        ...base,
-        title: cut(found.title || found.siteName || domain, 200),
-        description: cut(found.description, 1000),
-        siteName: cut(found.siteName, 100),
-        previewImage: absolute(found.image, url),
-        favicon: absolute(found.icon, url) || absolute('/favicon.ico', url),
-      }
-    }
+    // Race against the deadline as a backstop, so no stuck stream can keep a request open.
+    return await Promise.race([fetchWithRedirects(url, rawUrl, opts, controller.signal), deadline])
   } catch (err) {
     if (err instanceof ApiError) throw err
     if (err?.code === 'EBLOCKED') throw ApiError.badRequest('That address is not allowed')
@@ -183,5 +184,39 @@ export async function fetchLinkMetadata(rawUrl, overrides = {}) {
     throw new ApiError(422, `Couldn’t load a preview. ${reason}.`)
   } finally {
     clearTimeout(timer)
+  }
+}
+
+/** Follow redirects by hand so every hop is checked before connecting. */
+async function fetchWithRedirects(startUrl, rawUrl, opts, signal) {
+  let url = startUrl
+  for (let hop = 0; ; hop++) {
+    const problem = checkUrl(url, opts.allowedPorts ? { allowedPorts: opts.allowedPorts } : undefined)
+    if (problem) throw ApiError.badRequest(problem)
+
+    const res = await requestOnce(url, opts, signal)
+    if (res.location) {
+      if (hop >= opts.maxRedirects) throw new FetchError('The website redirected too many times')
+      url = new URL(res.location, url)
+      continue
+    }
+
+    const domain = domainOf(url.href)
+    const base = { url: rawUrl, finalUrl: url.href, domain, title: '', description: '', favicon: '', previewImage: '', siteName: '' }
+
+    // A direct link to an image is its own preview.
+    if (!res.body) {
+      return { ...base, title: safeDecode(url.pathname.split('/').pop() || '') || domain, previewImage: /^image\//.test(res.contentType) ? url.href : '' }
+    }
+
+    const found = extractMetadata(decode(res.body, res.contentType))
+    return {
+      ...base,
+      title: cut(found.title || found.siteName || domain, 200),
+      description: cut(found.description, 1000),
+      siteName: cut(found.siteName, 100),
+      previewImage: absolute(found.image, url),
+      favicon: absolute(found.icon, url) || absolute('/favicon.ico', url),
+    }
   }
 }

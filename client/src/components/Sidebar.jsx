@@ -80,7 +80,7 @@ export default function Sidebar({ open, onClose }) {
                 onClick={collectionActions.openCreate}
                 aria-label="New collection"
                 title="New collection"
-                className="rounded p-0.5 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700"
+                className="-my-1 -mr-1.5 rounded-md p-1.5 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700"
               >
                 <FolderPlus className="size-3.5" />
               </button>

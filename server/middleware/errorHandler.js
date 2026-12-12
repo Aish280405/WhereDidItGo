@@ -22,6 +22,12 @@ function normalise(err) {
   // Malformed JSON body or body too large (from express.json)
   if (err?.type === 'entity.parse.failed') return ApiError.badRequest('Request body is not valid JSON')
   if (err?.type === 'entity.too.large') return new ApiError(413, 'Request body is too large')
+  // Other client mistakes from body-parser (unsupported charset or encoding, aborted body)
+  // carry a 4xx status and a message that is safe to show.
+  const status = err?.status ?? err?.statusCode
+  if (Number.isInteger(status) && status >= 400 && status < 500 && err.expose !== false) {
+    return new ApiError(status, err.message || 'Bad request')
+  }
 
   return null
 }

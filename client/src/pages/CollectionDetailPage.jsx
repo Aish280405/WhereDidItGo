@@ -52,7 +52,7 @@ export default function CollectionDetailPage() {
 
   return (
     <div className="space-y-5">
-      <Link to="/collections" className="inline-flex items-center gap-1.5 text-[13px] text-neutral-500 hover:text-neutral-900">
+      <Link to="/collections" className="-mx-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[13px] text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
         <ArrowLeft className="size-4" aria-hidden />
         Collections
       </Link>

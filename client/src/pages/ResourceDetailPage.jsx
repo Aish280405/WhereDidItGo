@@ -140,7 +140,7 @@ export default function ResourceDetailPage() {
       <button
         type="button"
         onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/library'))}
-        className="inline-flex items-center gap-1.5 text-[13px] text-neutral-500 hover:text-neutral-900"
+        className="-mx-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[13px] text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
       >
         <ArrowLeft className="size-4" aria-hidden />
         Back

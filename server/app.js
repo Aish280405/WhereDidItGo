@@ -4,11 +4,13 @@ import helmet from 'helmet'
 import { env } from './config/env.js'
 import routes from './routes/index.js'
 import { notFound, errorHandler } from './middleware/errorHandler.js'
+import { apiLimiter } from './middleware/rateLimit.js'
 
 const app = express()
 
 // Behind a hosting proxy (Render, Railway) so rate limiting sees the real client IP.
-if (env().NODE_ENV === 'production') app.set('trust proxy', 1)
+const trustProxy = env().TRUST_PROXY ?? (env().NODE_ENV === 'production' ? 1 : 0)
+if (trustProxy) app.set('trust proxy', trustProxy)
 
 app.disable('x-powered-by')
 app.use(helmet())
@@ -21,7 +23,7 @@ app.use(
 )
 app.use(express.json({ limit: '1mb' }))
 
-app.use('/api', routes)
+app.use('/api', apiLimiter, routes)
 
 app.use(notFound)
 app.use(errorHandler)

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Search, X } from 'lucide-react'
 import useDebounce from '../hooks/useDebounce'
+import useMediaQuery from '../hooks/useMediaQuery'
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
@@ -19,6 +20,7 @@ export default function SearchBar() {
   const [value, setValue] = useState(urlQuery)
   const debounced = useDebounce(value, 300)
   const inputRef = useRef(null)
+  const wide = useMediaQuery('(min-width: 768px)')
 
   // Follow URL changes made elsewhere (back button, clicking a tag, leaving the library).
   // Adjusting state during render avoids an extra effect pass.
@@ -81,7 +83,7 @@ export default function SearchBar() {
             e.currentTarget.blur()
           }
         }}
-        placeholder="Search your library…  try #tag or site:github.com"
+        placeholder={wide ? 'Search your library…  try #tag or site:github.com' : 'Search…'}
         aria-label="Search your library"
         className="h-9 w-full rounded-lg border border-neutral-200 bg-white pr-16 pl-9 text-sm shadow-card placeholder:text-neutral-400 focus:border-accent-500 focus:ring-3 focus:ring-accent-100 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
       />
@@ -94,7 +96,7 @@ export default function SearchBar() {
               inputRef.current?.focus()
             }}
             aria-label="Clear search"
-            className="rounded p-0.5 text-neutral-400 hover:text-neutral-700"
+            className="-mr-1 rounded-md p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
           >
             <X className="size-4" />
           </button>

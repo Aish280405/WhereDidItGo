@@ -98,10 +98,14 @@ export default function ResourceFormModal({ open, mode, initialType = 'link', de
   // A preview the user asked for (paste, retry, or "fetch again" while editing).
   const [manualPreview, setManualPreview] = useState(null)
   const [appliedPreview, setAppliedPreview] = useState(null)
-  // This dialog is mounted for the whole app, including before login, so load collections
-  // once a user is signed in and again whenever the library changes.
+  // This dialog is mounted for the whole app, including before login. Load collections once a
+  // user is signed in, and refresh them on every open and library change so ones created in
+  // another tab show up. The previous list stays visible while the refresh loads.
   const userId = useAuth().user?._id
-  const collections = useAsync(({ signal }) => (userId ? listCollections({ signal }) : Promise.resolve([])), [version, userId])
+  const collections = useAsync(
+    ({ signal }) => (userId ? listCollections({ signal }) : Promise.resolve([])),
+    [version, userId, open],
+  )
 
   // Reset whenever the dialog opens. Opening is an event from outside this component,
   // so this is the one place an effect is the right tool.

@@ -75,6 +75,7 @@ export async function deleteCollection(userId, id) {
   const { modifiedCount } = await Resource.updateMany(
     { userId, collectionId: collection._id },
     { $set: { collectionId: null } },
+    { timestamps: false }, // the resources themselves weren't edited
   )
   await collection.deleteOne()
   return { id: collection._id, detachedResources: modifiedCount }
